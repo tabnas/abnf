@@ -4,6 +4,7 @@
 [![npm](https://tabnas.github.io/status/badges/abnf-npm.svg)](https://www.npmjs.com/package/@tabnas/abnf)
 [![CI](https://github.com/tabnas/abnf/actions/workflows/ci.yml/badge.svg)](https://github.com/tabnas/abnf/actions/workflows/ci.yml)
 [![go](https://tabnas.github.io/status/badges/abnf-go.svg)](https://pkg.go.dev/github.com/tabnas/abnf/go)
+[![crates.io](https://tabnas.github.io/status/badges/abnf-crate.svg)](https://crates.io/crates/tabnas-abnf)
 [![tabnas standard](https://tabnas.github.io/status/badges/abnf-standard.svg)](https://tabnas.github.io/status/)
 <!-- /tabnas-badges -->
 
