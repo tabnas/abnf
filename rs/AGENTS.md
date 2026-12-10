@@ -10,7 +10,7 @@ this file only covers what is specific to this crate.
 
 This crate is the RFC 5234 FRONT-END and nothing else. It parses ABNF
 text into the notation-neutral grammar IR that
-[`tabnas-bnf`](../../bnf/rs) compiles, exactly as `ts/src/converter.ts`
+[`tabnas-bnf`](https://crates.io/crates/tabnas-bnf) compiles, exactly as `ts/src/converter.ts`
 and `go/converter.go` do:
 
 ```text
@@ -243,8 +243,10 @@ turns the canonical half off where it genuinely cannot be built;
 warning saying the canonical half went unmeasured, which is the only
 state in which a green Rust gate has not checked the other side.
 
-`tabnas`, `tabnas-bnf` and `tabnas-support` are sibling checkouts at
-`../../parser`, `../../bnf` and `../../support`.
+`tabnas` (`tabnas-parser`), `tabnas-bnf` and `tabnas-support` come from
+crates.io, at the versions `Cargo.lock` records, and every cargo command
+of `ci/rust/run.sh` runs `--locked`; no checkout beside this repository
+is read.
 
 ## The README is doctested and gated
 
@@ -272,7 +274,7 @@ rule concatenating 2500, 5000, 10000 and 20000 literals takes 0.19s,
 at every size.
 
 The cause is not in this crate. `Rule::accept_child_node` in the engine
-(`../../parser/rs/src/rule.rs`) does `self.child_node =
+(tabnas/parser's `rs/src/rule.rs`) does `self.child_node =
 child.node.borrow().clone()`. A `Value` container sits behind an `Arc`,
 so that clone is a second reference to the very array the next
 `push_node` mutates, and `Arc::make_mut` then copies the whole array
@@ -294,8 +296,8 @@ and belongs to whoever fixes the engine.
 ## Checking against the canonical compiler
 
 The strongest check this port has is a whole-corpus diff. Build the
-TypeScript side (`npm install && npm run build` in `../../parser/ts`,
-then `../../bnf/ts`, then `../ts`), emit
+TypeScript side (`npm install && npm run build` in `../ts`, which takes
+the engine and `@tabnas/bnf` from npm), emit
 `toJsonic(toPureSpec(abnfConvert(src, {builtins: true, marks: true})),
 {strict: true, indent: 2})` for every `.abnf` file under
 `test/abnf-corpus`, and compare it byte for byte with the same pipeline

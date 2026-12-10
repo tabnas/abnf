@@ -266,7 +266,7 @@ than its default ten megabyte budget. V8 has no such budget.
 builds the pattern in `rs/src/emit.rs` and takes the crate's default
 size limit, which `regex::RegexBuilder::size_limit` can raise.
 
-**Owner.** `tabnas-bnf` at `../../bnf/rs`, which builds the pattern. No
+**Owner.** `tabnas-bnf` (tabnas/bnf's `rs/`), which builds the pattern. No
 grammar in the third-party conformance corpus writes a literal within
 two orders of magnitude of this, and every literal shorter than the
 limit compiles identically in all three runtimes.

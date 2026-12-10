@@ -55,6 +55,30 @@ script or loop you write, and anything sent to the background.
 
 A quick command that finishes within 30 seconds needs nothing extra.
 
+## Core principle: every port depends on published releases
+
+**Every port depends only on published releases of its dependencies.**
+This is the maintainer's instruction: "for all ports, ts,go,rs, each
+repo MUST use public published versions of deps". It covers TypeScript,
+Go and Rust alike, and every manifest this repository commits:
+
+- **A committed manifest names a published version**: an npm range that
+  the npm registry resolves, a Go module version on the module proxy, a
+  crates.io version. Never a `file:`, `link:` or `portal:` specifier or
+  a bare path, a `replace` that leaves this repository, a committed
+  `go.work`, or a Cargo `path` that leaves this repository. A path inside
+  this repository, to a harness or a benchmark of its own, names no
+  other repository and stays.
+- **CI resolves what a consumer resolves.** Every workflow builds and
+  tests this repository against the registries, at the versions its
+  manifests and lockfiles name. None clones, links or builds another
+  repository in place of a dependency.
+- **A change in another repository arrives by its release.** It is
+  published there first, and this repository's manifest then moves to
+  that release, its latest, as the first core principle has it. A
+  sibling checkout linked for local work is never committed, and a test
+  passed against one says nothing of what a consumer installs.
+
 ## What this project is
 
 `@tabnas/abnf` is a **grammar compiler**: it reads ABNF source and emits
@@ -687,9 +711,10 @@ the same eight rows under `ts`, `go` and `rust`.
 
 ## The tabnas engine dependency
 
-TypeScript takes its `@tabnas` packages from the npm registry, so it
-needs no sibling checkout; only the Rust crate does (see "Build &
-test"). What `ts/package.json` declares:
+Every runtime takes its tabnas packages from the registries, at the
+versions the manifests and lockfiles name: npm, the Go module proxy and
+crates.io (see "Build & test"), so none needs a sibling checkout. What
+`ts/package.json` declares:
 
 - `@tabnas/parser` and `@tabnas/bnf` are **`peerDependencies`** with
   version floors (`">=0.12.11"` and `">=0.1.28"` as of this writing; the
@@ -708,9 +733,8 @@ test"). What `ts/package.json` declares:
   registry copy otherwise. Nothing that pins that wiring belongs in a
   commit.
 
-CI clones the closure `ci.yml` names (`parser support bnf debug`),
-builds it, and links each clone over its registry copy before building
-this repo (see below).
+CI installs what a consumer installs: `ci.yml` names no `deps`, so it
+clones, builds and links no other repository (see below).
 
 ## Build & test
 
@@ -768,14 +792,14 @@ make reset        # rebuilds and retests the TS and Go sides
 The per-side targets (`build-ts`/`build-go`/`build-rs`,
 `test-ts`/`test-go`/`test-rs`, `clean-ts`/`clean-go`/`clean-rs`) exist
 too, for working on one runtime at a time. `ci/rust/run.sh` is the full
-Rust gate: formatting, build, tests, doctests, clippy with `-D warnings`
-and the `Cargo.lock` check.
+Rust gate: formatting, build, tests, doctests and clippy with
+`-D warnings`, every command `--locked` against the committed
+`rs/Cargo.lock`.
 
 The Rust crate takes `tabnas`, `tabnas-bnf` and (for tests)
-`tabnas-support` as **sibling checkouts**, through Cargo `path`
-dependencies, so unlike the TypeScript side, which falls back on the
-registry copy, it needs them on disk. Clone `parser`, `bnf` and
-`support` beside this repository before working in `rs/`.
+`tabnas-support` from **crates.io**, at the versions `rs/Cargo.lock`
+records, as the TypeScript side takes its packages from npm: no checkout
+beside this repository is read.
 
 **Do not release with `make publish-ts` or `make publish-go`** — by
 anyone, not just an agent. They predate
@@ -952,19 +976,19 @@ source. Example: `tabnas-abnf 'greet = "hi" / "hello"' --parse 'hi'`.
 
 `.github/workflows/ci.yml` is a thin caller to the org-standard reusable
 workflow `tabnas/.github/.github/workflows/polyglot-ci.yml@main`, passing
-`deps: "parser support bnf debug"` and
-`build-order: "parser support bnf debug abnf"`. The matrix
-(`ubuntu`/`windows`/`macos`), the `core.autocrlf false` setting (CRLF
-would corrupt fixtures) and the sibling-clone strategy live in that
-reusable workflow rather than in this repo.
+no `deps` and no `build-order`, so it clones and links no other
+repository: every dependency comes from npm and the Go module proxy, at
+the versions the manifests name. The matrix (`ubuntu`/`windows`/`macos`)
+and the `core.autocrlf false` setting (CRLF would corrupt fixtures) live
+in that reusable workflow rather than in this repo.
 
 A **Go job runs too** (`ubuntu`/`macos`): `run-ts` and `run-go` both
 default to `true` and this repo overrides neither.
 
 The Rust gate is **not** part of that workflow. It is a standalone
 workflow, [`.github/workflows/rust.yml`](.github/workflows/rust.yml),
-which clones the `parser`, `bnf` and `support` main branches beside this
-checkout and runs [`ci/rust/run.sh`](ci/rust/run.sh) under the MSRV.
+which runs [`ci/rust/run.sh`](ci/rust/run.sh) under the MSRV, with every
+crate from crates.io and no other repository cloned.
 
 ## Releasing
 
@@ -1153,8 +1177,9 @@ Both have silently produced a green local run against the wrong version.
 
 ### Never commit the local wiring
 
-Testing against unreleased siblings means `replace` directives and a
-workspace. None of it may reach a commit, and `git add -A` is how it does:
+Testing against unreleased siblings means `replace` directives, a
+workspace and a Cargo `path`. None of it may reach a commit, and
+`git add -A` is how it does:
 
 - `go mod edit -replace …=/abs/path` — CI reports it as
   `replacement directory /… does not exist`.
@@ -1168,6 +1193,9 @@ workspace. None of it may reach a commit, and `git add -A` is how it does:
   `go.sum` files, writing any missing sums to `go.work.sum`.)
   Re-check with `GOWORK=off` **and** a `go.mod` with no `replace` left in
   it — either alone still resolves to the sibling.
+- A `path` to a sibling crate in `rs/Cargo.toml`. In CI no checkout sits
+  beside this one, so it does not resolve, and `ci/rust/run.sh` runs
+  `--locked`, so a lock written against it fails there too.
 - Scratch files under `ts/`.
 
 Stage deliberately and read `git status --short` before committing. The
