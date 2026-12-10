@@ -232,10 +232,9 @@ dependents, so `tabnas-abnf` alone does not put `tabnas` in the extern
 prelude, and the examples above that name `tabnas::Tabnas` would not
 resolve.
 
-In this repository, `Cargo.toml` takes the engine and `tabnas-bnf` by
-path from sibling checkouts instead, and the tests take `tabnas-support`
-the same way. The release workflow swaps those paths for crates.io
-versions, and drops the test-only one, when it publishes this crate.
+In this repository, `Cargo.toml` takes the engine and `tabnas-bnf` from
+crates.io in the same way, and the tests take `tabnas-support` from there
+too, at the versions `Cargo.lock` records.
 
 ## Differences from the canonical TypeScript
 
@@ -299,8 +298,8 @@ The differences are in the surface:
 
 ## Build and test
 
-Both dependencies are path dependencies on sibling checkouts, so there
-is nothing to fetch:
+Every dependency comes from crates.io, at the version `Cargo.lock`
+records:
 
 ```bash
 cargo test --all-targets
@@ -308,7 +307,8 @@ cargo test --doc
 ```
 
 Or, from the repository root, `make test-rs`. For what CI would say,
-including formatting and the `Cargo.lock` check, run `ci/rust/run.sh`.
+including formatting and `--locked` against `Cargo.lock`, run
+`ci/rust/run.sh`.
 
 The suite runs the four shared `test/spec/*.tsv` fixtures that keep all
 three implementations in step with each other, ports the TypeScript and
